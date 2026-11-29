@@ -1,4 +1,5 @@
 import { HERO_CLASSES, HERO_COPY } from './src/components/website/heroContent';
+import { BLOG_LIST_DATA_ID, BLOG_LIST_FIELDS, parseBlogCards, serializeBlogCards, type BlogCard } from './src/lib/blogList';
 
 export const config = { matcher: ['/((?!assets/|lovable-uploads/|api/|.*\\.[a-zA-Z0-9]+$).*)'] };
 
@@ -91,7 +92,7 @@ function renderHomepageHero(): string {
   return `<div class="${HERO_CLASSES.page}"><main><section class="${HERO_CLASSES.section}"><div class="${HERO_CLASSES.container}"><h1 class="${HERO_CLASSES.heading}">${escapeHtml(HERO_COPY.headlineStart)} <span class="${HERO_CLASSES.accent}">${escapeHtml(HERO_COPY.headlineAccent)}</span> ${escapeHtml(HERO_COPY.headlineEnd)}</h1><p class="${HERO_CLASSES.description}">${escapeHtml(HERO_COPY.description)}</p></div></section></main></div>`;
 }
 
-function renderBlogIndex(meta: { title: string; description: string }, posts: Array<{ slug: string; title: string; excerpt: string | null }>): string {
+function renderBlogIndex(meta: { title: string; description: string }, posts: BlogCard[]): string {
   const items = posts.map((post) => `<li><article><h2><a href="/blog/${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></h2>${post.excerpt ? `<p>${escapeHtml(post.excerpt)}</p>` : ''}</article></li>`).join('');
   return `${navigationHtml()}<main style="max-width:46rem;margin:2rem auto;padding:0 1rem"><h1>${escapeHtml(meta.title)}</h1><p>${escapeHtml(meta.description)}</p><ul>${items}</ul></main>`;
 }
@@ -227,7 +228,7 @@ async function handleOther(request: Request, rawPath: string): Promise<Response 
     const [shell, postsResult] = await Promise.all([
       fetchTimed(new URL('/', request.url), { [SKIP_HEADER]: '1' }),
       path === '/blog'
-        ? fetchTimed(`https://ututdskuykdosmbgjkzh.supabase.co/rest/v1/blog_posts?status=eq.published&published_at=lte.${encodeURIComponent(new Date().toISOString())}&select=slug,title,excerpt,published_at&order=published_at.desc`, {
+        ? fetchTimed(`https://ututdskuykdosmbgjkzh.supabase.co/rest/v1/blog_posts?status=eq.published&published_at=lte.${encodeURIComponent(new Date().toISOString())}&select=${BLOG_LIST_FIELDS}&order=published_at.desc`, {
           apikey: publicKey, Authorization: `Bearer ${publicKey}`,
         })
         : Promise.resolve(null),
@@ -240,8 +241,11 @@ async function handleOther(request: Request, rawPath: string): Promise<Response 
       html = injectHead(html, { ...meta, canonical, image: DEFAULT_IMAGE, type: 'website' });
       let content = path === '/' ? renderHomepageHero() : staticFallback(path, meta);
       if (path === '/blog' && postsResult?.ok) {
-        const posts = await postsResult.json();
-        if (Array.isArray(posts)) content = renderBlogIndex(meta, posts);
+        const posts = parseBlogCards(await postsResult.json());
+        if (posts) {
+          content = renderBlogIndex(meta, posts);
+          html = html.replace(/<\/head\s*>/i, () => `<script type="application/json" id="${BLOG_LIST_DATA_ID}">${serializeBlogCards(posts)}</script>\n</head>`);
+        }
       }
       html = injectRoot(html, content);
       return new Response(html, { status: 200, headers: {

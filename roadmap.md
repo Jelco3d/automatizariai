@@ -14,3 +14,8 @@
 - [x] Return a real 404 with noindex for missing blog articles
 - [x] Render the real homepage hero in middleware HTML and measure mobile LCP before/after
 - [x] Add an explicit permanent www root redirect and preserve subpath redirects
+- [ ] Confirm real-article mobile LCP before/after and live loading — blocked by paused Lovable Cloud; local runs without articles are not a valid speed comparison
+- [x] Reuse server-provided blog list and start client loading early
+- [x] Optimize local blog list cover images without changing originals; preserve private signed covers until transformation support is verified
+- [x] Verify blog search, sort, navigation and middleware regressions with initial-data fixtures
+- [ ] Reactivate article service and verify real posts end-to-end — awaiting user's permission to resume Lovable Cloud

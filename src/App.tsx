@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import Website from './pages/Website';
 import { CookieConsent } from './components/CookieConsent';
+import { loadBlogPage } from './lib/blogPageLoader';
 
 const Index = lazy(() => import('./pages/Index'));
 const Services = lazy(() => import('./pages/Services'));
@@ -17,7 +18,7 @@ const Terms = lazy(() => import('./pages/Terms'));
 const GDPR = lazy(() => import('./pages/GDPR'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Cookies = lazy(() => import('./pages/Cookies'));
-const Blog = lazy(() => import('./pages/Blog'));
+const Blog = lazy(loadBlogPage);
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const AdminBlog = lazy(() => import('./pages/admin/AdminBlog'));
 const NewBlogPost = lazy(() => import('./pages/admin/NewBlogPost'));

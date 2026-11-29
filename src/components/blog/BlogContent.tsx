@@ -1,26 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { formatRoDate } from "@/lib/blog";
 import { BOOKING_URL } from "@/config/booking";
-
-type Card = {
-  slug: string; title: string; excerpt: string | null; subtitle: string | null; author_name: string | null;
-  published_at: string; cover_image: string | null; views: number | null;
-};
+import { blogThumbnail } from "@/lib/blogList";
+import { initialBlogList, loadBlogList } from "@/lib/blogListClient";
 type Sort = "latest" | "top";
 
 export function BlogContent() {
-  const [posts, setPosts] = useState<Card[] | null>(null);
+  const [posts, setPosts] = useState(initialBlogList);
   const [sort, setSort] = useState<Sort>("latest");
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    supabase.from("blog_posts").select("slug,title,excerpt,subtitle,author_name,published_at,cover_image,views")
-      .eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false })
-      .then(({ data }) => setPosts((data as Card[]) ?? []));
+    let active = true;
+    void loadBlogList().then((data) => { if (active && data !== null) setPosts(data); });
+    return () => { active = false; };
   }, []);
 
   const list = useMemo(() => {
@@ -72,8 +68,9 @@ export function BlogContent() {
           </div>
         ))}
         {list?.length === 0 && <p className="py-10 text-muted-foreground">{q ? "Niciun articol găsit." : "Încă nu există articole publicate."}</p>}
-        {list?.map((post) => {
+        {list?.map((post, index) => {
           const cover = post.cover_image && !post.cover_image.endsWith("/og-image.png") ? post.cover_image : null;
+          const thumbnail = cover ? blogThumbnail(cover) : null;
           return (
             <Link key={post.slug} to={`/blog/${post.slug}`}
               className="group flex items-start gap-4 md:gap-6 py-5 border-b border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
@@ -86,7 +83,16 @@ export function BlogContent() {
                   {formatRoDate(post.published_at)}{post.author_name && ` • ${post.author_name}`}
                 </p>
               </article>
-              {cover && <img src={cover} alt="" loading="lazy" className="w-24 md:w-40 aspect-[3/2] shrink-0 rounded object-cover" />}
+              {cover && thumbnail && <img src={thumbnail.src} srcSet={thumbnail.srcSet}
+                sizes="(min-width: 768px) 160px, 96px" width={320} height={213} alt=""
+                loading={index < 2 ? "eager" : "lazy"} decoding="async"
+                onError={(event) => {
+                  const image = event.currentTarget;
+                  if (image.getAttribute('src') === cover) return;
+                  image.removeAttribute('srcset');
+                  image.src = cover;
+                }}
+                className="w-24 md:w-40 aspect-[3/2] shrink-0 rounded object-cover" />}
             </Link>
           );
         })}
